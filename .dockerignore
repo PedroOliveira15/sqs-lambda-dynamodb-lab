@@ -1,0 +1,6 @@
+*
+!handler.py
+!requirements.txt
+!scripts/
+scripts/*
+!scripts/package.py

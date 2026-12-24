@@ -1,0 +1,26 @@
+# Test network only. No container publishes a host port or mounts AWS credentials.
+networks:
+  default:
+    internal: true
+
+services:
+  dynamo:
+    image: amazon/dynamodb-local@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+
+  ingest-check:
+    image: python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+    user: "10001:10001"
+    depends_on: [dynamo]
+    command: ["python", "-I", "-B", "/check/test_package.py"]
+    volumes:
+      - ./build/ingest.zip:/bundle/ingest.zip:ro
+      - ./handler.py:/check/handler.py:ro
+      - ./test_handler.py:/check/test_handler.py:ro
+      - ./scripts/test_package.py:/check/test_package.py:ro
+    environment:
+      AWS_EC2_METADATA_DISABLED: "true"
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
